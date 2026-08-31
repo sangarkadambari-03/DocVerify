@@ -1,0 +1,10 @@
+{
+  "bank_name": "SunTrust Bank",
+  "account_holder": "John Smith",
+  "account_number": "23785-54-9674458",
+  "opening_balance": 7126.14,
+  "total_credits": 7126.14,
+  "total_debits": 3898.57,
+  "closing_balance": 3898.57,
+  "address": "2450 Courage St, STE 108, Brownsville, TX 78521"
+}

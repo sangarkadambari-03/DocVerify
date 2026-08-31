@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocVerify — Financial Document Verification Ledger &amp; Usability Engine</title>
+    <meta name="description"
+        content="Official Financial Document Verification Record: Multi-image intake, Adobe Scan-style document ROI cropping, True Blur vs cosmetic imperfection classification, Verhoeff & math validation, high-stakes review studio, audit trail, and permanent archive vault.">
+    <!-- Google Fonts: Source Serif 4, Inter, and JetBrains Mono for Paper & Ink Motif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;0,8..60,900;1,8..60,400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- SheetJS (xlsx) for structured document export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Tesseract.js for client-side OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ==========================================================================
+         Top Navigation Bar (Paper and Ink Ledger Header)
+         ========================================================================== -->
+    <header class="app-header">
+        <nav class="navbar" id="main-nav">
+            <div class="docrescue-brand-group" id="brand-home-link" style="cursor: pointer;" title="Return to Overview">
+                <div class="docrescue-logo-icon">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                </div>
+                <div class="docrescue-title">DocRescue</div>
+                <span class="docrescue-divider-slash">|</span>
+                <span class="docrescue-workspace-tag">Workspace</span>
+            </div>
+
+            <!-- Main Page Nav Links -->
+            <div class="nav-links" id="main-nav-links">
+                <button class="nav-link active" data-step="1">Overview</button>
+                <button class="nav-link" data-step="2">Login</button>
+                <button class="nav-link locked" data-step="3" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Dashboard</button>
+                <button class="nav-link locked" data-step="4" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Upload &amp; Scan</button>
+                <button class="nav-link locked" data-step="5" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Processing</button>
+                <button class="nav-link locked" data-step="6" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Results &amp; ROI</button>
+                <button class="nav-link locked" data-step="7" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Review Studio</button>
+                <button class="nav-link locked" data-step="8" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Admin Queue</button>
+                <button class="nav-link locked" data-step="9" disabled aria-disabled="true"><span class="nav-lock-icon">🔒 </span>Vault &amp; Export</button>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="docrescue-header-actions">
+                <!-- User Profile Pill (Visible when logged in) -->
+                <div class="user-profile-badge" id="nav-user-pill" style="display: none;">
+                    <span class="user-avatar-circle" id="nav-user-avatar">PR</span>
+                    <span class="user-name-text" id="nav-user-name">Officer</span>
+                    <span class="user-role-tag" id="nav-user-role">Reviewer</span>
+                    <button class="btn-logout-small" id="btn-nav-logout" title="Sign Out">✕</button>
+                </div>
+
+                <!-- Sign In Prompt Button (Visible when logged out) -->
+                <button class="btn btn-primary btn-sm" id="nav-btn-signin-prompt">
+                    <span>Sign In</span>
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+                    </svg>
+                </button>
+
+                <button class="btn-docrescue-csv" id="btn-top-import-config" title="Import custom field configurations from Excel (.xlsx)">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+                    </svg>
+                    <span>Import Config</span>
+                </button>
+                <input type="file" id="input-import-field-config-excel" accept=".xlsx,.xls,.csv" style="display: none;">
+
+                <button class="btn-docrescue-csv" id="btn-top-export-csv" title="Export batch ledger to CSV">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                    </svg>
+                    <span>CSV</span>
+                </button>
+
+                <button class="btn-docrescue-excel" id="btn-top-export-excel" title="Export verified document data to Excel (.xlsx)">
+                    <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                    </svg>
+                    <span>Export Excel</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Global Toast Notification Banner & Dynamic Toast Container -->
+    <div class="auth-gate-toast-container" id="auth-gate-toast-container"></div>
+    <div class="gatekeeper-toast" id="gatekeeper-toast" style="display: none;">
+        <div class="toast-content">
+            <span class="toast-icon">🔒</span>
+            <div>
+                <strong>Authentication Required</strong>
+                <p id="gatekeeper-toast-text">Please sign in with an Applicant or Reviewer account to access the ledger.</p>
+            </div>
+        </div>
+        <button class="btn btn-sm btn-primary" id="btn-toast-login-action">Sign In</button>
+    </div>
+
+    <!-- ==========================================================================
+         Main App Layout (Left/Center: Ledger Views | Right: Step Index Tracker)
+         ========================================================================== -->
+    <div class="app-layout-container">
+
+        <!-- Main Content Area with Dynamic Section/Page Views -->
+        <main class="page-content-area" id="page-content-wrapper">
+
+            <!-- ==================================================================
+                 PAGE 1: LANDING OVERVIEW & VALUE PROPOSITION
+                 ================================================================== -->
+            <section class="page-view active" id="view-page-1" data-step="1">
+                <div class="hero-section">
+                    <div class="hero-badge">
+                        <span class="pulse-dot"></span>
+                        <span>Paper &amp; Ink Financial Verification Ledger</span>
+                    </div>
+                    <h1 class="hero-title">From Difficult Documents to <span class="gradient-text">Permanent, Certified
+                            Records</span></h1>
+                    <p class="hero-description">
+                        Transform blurry, watermarked, distorted, or handwritten identity and financial documents into
+                        clean, validated, and structured ledger items with automated True Blur classification, signature
+                        viewfinder ROI cropping, and dihedral Verhoeff validation.
+                    </p>
+
+                    <div class="hero-cta-group">
+                        <button class="btn btn-primary btn-lg" id="hero-btn-login">
+                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                            </svg>
+                            <span>Sign In to Access Ledger</span>
+                        </button>
+                        <button class="btn btn-secondary btn-lg" id="hero-btn-quick-demo">
+                            <span>1-Click Demo Profiles</span>
+                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Core Principle Callout -->
+                    <div class="principle-banner">
+                        <div class="principle-icon">⚡</div>
+                        <div>
+                            <strong>Core Principle: Usable Information &gt; Cosmetic Perfection</strong>
+                            <p>Surrounding white space, background desk noise, minor stains, and "Scanned by CamScanner"
+                                watermarks are isolated via Document ROI and never trigger false rejections. A document
+                                is only rejected if essential text suffers from True Blur &gt; 30%.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Before / After Transformation Showcase with Viewfinders -->
+                <div class="showcase-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3 class="serif-heading">Before vs After: Optical Rectification Ledger</h3>
+                            <p class="section-subtitle">Photographic capture rectified into verified, structured line
+                                items.</p>
+                        </div>
+                        <span class="preset-badge badge-accepted">Verified 98% Confidence</span>
+                    </div>
+
+                    <div class="showcase-visual-grid">
+                        <div class="showcase-box">
+                            <div class="box-tag tag-before">1. Raw Photographic Capture (Distorted &amp; Shadowed)</div>
+                            <div class="viewfinder-wrapper">
+                                <div class="viewfinder-bracket top-left clay"></div>
+                                <div class="viewfinder-bracket top-right clay"></div>
+                                <div class="viewfinder-bracket bottom-left clay"></div>
+                                <div class="viewfinder-bracket bottom-right clay"></div>
+                                <div class="showcase-img-holder">
+                                    <canvas id="showcase-raw-canvas" width="400" height="240"></canvas>
+                                </div>
+                            </div>
+                            <div class="box-caption">Desk noise, rotation, watermark &amp; shadow</div>
+                        </div>
+
+                        <div class="showcase-divider">
+                            <div class="divider-circle">➜</div>
+                        </div>
+
+                        <div class="showcase-box">
+                            <div class="box-tag tag-after">2. Rectified Document ROI + OCR Bounding Boxes</div>
+                            <div class="viewfinder-wrapper">
+                                <div class="viewfinder-bracket top-left moss"></div>
+                                <div class="viewfinder-bracket top-right moss"></div>
+                                <div class="viewfinder-bracket bottom-left moss"></div>
+                                <div class="viewfinder-bracket bottom-right moss"></div>
+                                <div class="showcase-img-holder">
+                                    <canvas id="showcase-clean-canvas" width="400" height="240"></canvas>
+                                </div>
+                            </div>
+                            <div class="box-caption">Auto-cropped, contrast-boosted &amp; parsed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Features Ledger Grid -->
+                <div class="features-grid">
+                    <div class="feature-item">
+                        <div class="feature-icon">📷</div>
+                        <h4>1. High-Density Intake</h4>
+                        <p>Upload multi-image batches of up to 1,000 documents or use your device camera with viewfinder
+                            boundary detection.</p>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon">📐</div>
+                        <h4>2. Viewfinder Auto-Crop</h4>
+                        <p>Detects 4-corner document boundaries, isolates background surface noise, and rectifies
+                            perspective distortion.</p>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon">🔍</div>
+                        <h4>3. True Blur &amp; Readability</h4>
+                        <p>Distinguishes true optical blur from cosmetic stains or watermarks, focusing on critical text
+                            readability.</p>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon">🛡️</div>
+                        <h4>4. Dihedral Validations</h4>
+                        <p>Verhoeff checksum on Aadhaar, PAN entity classifier, salary math consistency, and bank ledger
+                            verification.</p>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 2: MINIMALIST AUTHENTICATION ENTRANCE
+                 ================================================================== -->
+            <section class="page-view" id="view-page-2" data-step="2">
+                <div class="auth-wrapper">
+                    <div class="auth-card">
+                        <div class="auth-header">
+                            <div class="brand-icon auth-brand-icon">
+                                <svg viewBox="0 0 24 24">
+                                    <path
+                                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                                </svg>
+                            </div>
+                            <h2 class="serif-heading">DocVerify Access Portal</h2>
+                            <p>Authentication required to access administrative document queue</p>
+                        </div>
+
+                        <!-- Role Switcher Tabs -->
+                        <div class="auth-role-tabs">
+                            <button class="role-tab active" id="tab-auth-user" type="button">
+                                <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                                </svg>
+                                <span>Applicant Portal</span>
+                            </button>
+                            <button class="role-tab" id="tab-auth-admin" type="button">
+                                <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
+                                </svg>
+                                <span>Reviewer / Underwriter</span>
+                            </button>
+                        </div>
+
+                        <form class="auth-form" id="auth-form" onsubmit="event.preventDefault();">
+                            <div class="form-group">
+                                <label for="auth-email">Official Email or Identification ID</label>
+                                <input type="email" id="auth-email" class="form-input"
+                                    value="prakash.ranjan@docverify.org" required autocomplete="email">
+                            </div>
+                            <div class="form-group">
+                                <label for="auth-password">Security Access Key</label>
+                                <input type="password" id="auth-password" class="form-input" value="••••••••••••"
+                                    required autocomplete="current-password">
+                            </div>
+
+                            <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-login-submit">
+                                <span>Sign In &amp; Access Workspace</span>
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+                                </svg>
+                            </button>
+                        </form>
+
+                        <div class="auth-divider"><span>OR 1-CLICK DEMO ACCESS</span></div>
+
+                        <div class="quick-demo-roles">
+                            <button class="demo-role-pill" id="btn-demo-applicant" type="button">
+                                <strong>👤 Applicant Demo</strong>
+                                <span>Prakash Ranjan (Aadhaar &amp; PAN)</span>
+                            </button>
+                            <button class="demo-role-pill" id="btn-demo-officer" type="button">
+                                <strong>🛡️ Reviewer Demo</strong>
+                                <span>Full Verification &amp; Audit Rights</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 3: DASHBOARD - HOME LEDGER
+                 ================================================================== -->
+            <section class="page-view" id="view-page-3" data-step="3">
+                <div class="dashboard-greeting-row">
+                    <div>
+                        <h2 class="serif-heading">Document Verification Ledger</h2>
+                        <p class="section-subtitle">Real-time processing metrics, algorithmic trust analytics, and audit
+                            stream.</p>
+                    </div>
+                    <button class="btn btn-primary" id="dash-btn-upload">
+                        <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                        </svg>
+                        <span>Upload Documents</span>
+                    </button>
+                </div>
+
+                <!-- KPI Metric Cards Grid -->
+                <div class="stats-grid" id="dashboard-kpis">
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Total Ingested</span>
+                        </div>
+                        <div class="stat-value" id="kpi-total-docs">7</div>
+                        <div class="stat-subtext">Active ledger items</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Approved (Moss)</span>
+                        </div>
+                        <div class="stat-value" id="kpi-verified-docs" style="color: var(--moss-green)">5</div>
+                        <div class="stat-subtext">Passed dihedral &amp; OCR checks</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Review (Amber)</span>
+                        </div>
+                        <div class="stat-value" id="kpi-review-docs" style="color: var(--amber-gold)">2</div>
+                        <div class="stat-subtext">Flagged for underwriter review</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Rejected (Clay)</span>
+                        </div>
+                        <div class="stat-value" id="kpi-rejected-docs" style="color: var(--clay-red)">1</div>
+                        <div class="stat-subtext">True blur &gt; 30% or checksum failure</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Mean Trust Score</span>
+                        </div>
+                        <div class="stat-value" id="kpi-avg-trust">92.4%</div>
+                        <div class="stat-subtext">Multi-signal algorithmic health</div>
+                    </article>
+                </div>
+
+                <!-- Recent Processing Stream & Quick Actions -->
+                <div class="dash-grid-layout">
+                    <div class="dash-main-col">
+                        <div class="card-panel">
+                            <div class="panel-header">
+                                <h3 class="serif-heading">Recent Ledger Entries</h3>
+                                <button class="btn btn-sm btn-secondary" id="dash-btn-view-all">View All in Admin
+                                    Queue</button>
+                            </div>
+                            <div class="dash-timeline" id="dash-timeline-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dash-side-col">
+                        <div class="card-panel">
+                            <div class="panel-header">
+                                <h3 class="serif-heading">Certification Standards</h3>
+                            </div>
+                            <div class="check-list">
+                                <div class="check-item">
+                                    <div class="check-dot">✓</div>
+                                    <div>
+                                        <strong>UIDAI Verhoeff Checksum Algorithm</strong>
+                                        <p>Dihedral group D5 permutation validation</p>
+                                    </div>
+                                </div>
+                                <div class="check-item">
+                                    <div class="check-dot">✓</div>
+                                    <div>
+                                        <strong>Income Tax Department PAN Classifier</strong>
+                                        <p>4th character entity type holder verification</p>
+                                    </div>
+                                </div>
+                                <div class="check-item">
+                                    <div class="check-dot">✓</div>
+                                    <div>
+                                        <strong>Payroll &amp; Ledger Balance Consistency</strong>
+                                        <p>Gross - Deductions = Net &amp; balance reconciliations</p>
+                                    </div>
+                                </div>
+                                <div class="check-item">
+                                    <div class="check-dot">✓</div>
+                                    <div>
+                                        <strong>Address Proof 90-Day Freshness Policy</strong>
+                                        <p>Utility bill dates checked against origination window</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 4: DOCUMENT INTAKE WITH SIGNATURE VIEWFINDER (1 to 1000 Batch)
+                 ================================================================== -->
+            <section class="page-view" id="view-page-4" data-step="4">
+                <div class="section-intro">
+                    <h2 class="serif-heading">Document Upload &amp; Camera Intake</h2>
+                    <p class="section-subtitle">Upload multi-image batches of up to 1,000 files or use the signature
+                        camera viewfinder.</p>
+                </div>
+
+                <!-- Multi-File Batch Announcement Banner -->
+                <div class="batch-upload-banner">
+                    <div class="batch-banner-left">
+                        <span class="batch-badge-chip">Enterprise Batch Scalability</span>
+                        <strong>Upload Up to 1,000 Documents Simultaneously</strong>
+                        <p>Select multiple images (PNG, JPG, PDF) or drag an entire folder for parallel asynchronous
+                            verification.</p>
+                    </div>
+                    <div class="batch-file-count-badge" id="batch-file-counter" style="display: none;">
+                        <span id="batch-count-num">0</span> / 1,000 queued
+                    </div>
+                </div>
+
+                <!-- Document Category Selection Bar for Upload -->
+                <div class="card-panel" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <label for="select-upload-doc-type" style="font-weight: 700; font-size: 0.88rem; color: var(--navy-ink); display: flex; align-items: center; gap: 0.4rem;">
+                                <span>📁 Target Document Category:</span>
+                            </label>
+                            <p style="font-size: 0.76rem; color: var(--text-ink-muted); margin-top: 0.2rem;">
+                                Select document type for incoming batch or let AI auto-detect from layout tokens.
+                            </p>
+                        </div>
+                        <div style="min-width: 260px;">
+                            <select id="select-upload-doc-type" class="form-select" style="font-weight: 600; padding: 0.5rem 0.85rem; border: 1px solid var(--line-divider); border-radius: var(--radius-sm); background: #ffffff; width: 100%;">
+                                <option value="AUTO">🤖 Auto-Detect (AI Classification)</option>
+                                <option value="AADHAAR">🆔 Aadhaar Card</option>
+                                <option value="PAN">💳 PAN Card</option>
+                                <option value="SALARY_SLIP">💼 Salary Slip / Pay Stub</option>
+                                <option value="BANK_STATEMENT">🏦 Bank Statement</option>
+                                <option value="ADDRESS_PROOF">⚡ Utility Bill / Address Proof</option>
+                                <option value="ITR">📑 Income Tax Return (ITR)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2 Large Intake Mode Cards with Signature Viewfinders -->
+                <div class="intake-mode-grid">
+                    <!-- Option A: Live Camera Scanner -->
+                    <div class="intake-card" id="card-trigger-camera">
+                        <div class="viewfinder-bracket top-left amber"></div>
+                        <div class="viewfinder-bracket top-right amber"></div>
+                        <div class="viewfinder-bracket bottom-left amber"></div>
+                        <div class="viewfinder-bracket bottom-right amber"></div>
+                        <div class="intake-icon">
+                            <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
+                            </svg>
+                        </div>
+                        <h3>Scan with Viewfinder Camera</h3>
+                        <p>Automatic 4-corner document detection, perspective flattening, and instant capture.</p>
+                        <button type="button" class="btn btn-primary" id="btn-launch-camera-modal">
+                            <span>Open Camera Viewfinder</span>
+                        </button>
+                    </div>
+
+                    <!-- Option B: Multi-Image Upload & Drag/Drop -->
+                    <div class="intake-card dropzone-active-card" id="intake-dropzone">
+                        <div class="viewfinder-bracket top-left moss"></div>
+                        <div class="viewfinder-bracket top-right moss"></div>
+                        <div class="viewfinder-bracket bottom-left moss"></div>
+                        <div class="viewfinder-bracket bottom-right moss"></div>
+                        <input type="file" id="file-input-intake" multiple="multiple"
+                            accept="image/png, image/jpeg, image/jpg, image/webp, image/bmp, .pdf, image/*"
+                            style="display: none;">
+                        <div class="intake-icon">
+                            <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
+                            </svg>
+                        </div>
+                        <h3>Upload Document Batch (1 - 1,000 Files)</h3>
+                        <p>Drag and drop a batch of files (PNG, JPG, PDF) or click below to select multiple documents.
+                        </p>
+                        <div class="dropzone-actions-row">
+                            <button type="button" class="btn btn-primary" id="btn-browse-intake">
+                                <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                                </svg>
+                                <span>Select Multiple Files</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Uploaded Batch Staging Tray -->
+                <div class="upload-staging-tray" id="upload-staging-tray" style="display: none;">
+                    <div class="staging-header">
+                        <h4>Selected Batch Queue (<span id="staging-count">0</span> documents)</h4>
+                        <button class="btn btn-sm btn-primary" id="btn-process-staged-batch">Process All Documents
+                            ➜</button>
+                    </div>
+                    <div class="staging-list" id="staging-files-list"></div>
+                </div>
+
+                <!-- Supported Document Types Banner -->
+                <div class="supported-docs-strip">
+                    <span class="strip-label">Supported Document Formats:</span>
+                    <div class="doc-badge-pill">🆔 Aadhaar Card</div>
+                    <div class="doc-badge-pill">💳 PAN Card</div>
+                    <div class="doc-badge-pill">💼 Salary Slip</div>
+                    <div class="doc-badge-pill">🏦 Bank Statement</div>
+                    <div class="doc-badge-pill">📑 ITR Verification</div>
+                    <div class="doc-badge-pill">⚡ Utility Proof</div>
+                </div>
+
+                <!-- 1-Click Benchmark & High-Volume Stress Test Presets -->
+                <div class="card-panel" style="margin-top: 1.5rem;">
+                    <div class="panel-header">
+                        <div>
+                            <h3 class="serif-heading">Benchmark Scenarios &amp; Enterprise Stress Tests</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-ink-muted)">Load official test scenarios or
+                                simulate high-volume enterprise batches (100 to 1,000 documents) in 1 click.</p>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-sm btn-secondary" id="btn-reload-benchmark">Benchmark (7
+                                Docs)</button>
+                            <button class="btn btn-sm btn-secondary" id="btn-load-100-batch">⚡ 100 Batch</button>
+                            <button class="btn btn-sm btn-primary" id="btn-load-1000-batch">🚀 1,000 Batch Stress
+                                Test</button>
+                        </div>
+                    </div>
+                    <div class="preset-list" id="preset-list-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 5: LIVE BATCH PROCESSING PIPELINE (AMBER SCANLINE ANIMATION)
+                 ================================================================== -->
+            <section class="page-view" id="view-page-5" data-step="5">
+                <div class="section-intro">
+                    <h2 class="serif-heading">Batch Processing &amp; Optical Preprocessing</h2>
+                    <p class="section-subtitle">Parallel chunked execution: ROI auto-cropping, True Blur classification,
+                        OCR parsing, and mathematical validation.</p>
+                </div>
+
+                <div class="pipeline-card">
+                    <div class="pipeline-header">
+                        <div class="status-indicator">
+                            <span class="pulse-dot"></span>
+                            <span id="pipeline-status-text">Batch Processing Active (7 Documents in Queue)</span>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" id="btn-reprocess-all-active">Reprocess Batch</button>
+                    </div>
+
+                    <div class="processing-stages-bar">
+                        <div class="stage-step completed">
+                            <div class="step-num">1</div>
+                            <span>ROI Detection</span>
+                        </div>
+                        <div class="stage-connector active"></div>
+                        <div class="stage-step completed">
+                            <div class="step-num">2</div>
+                            <span>Deskew &amp; Crop</span>
+                        </div>
+                        <div class="stage-connector active"></div>
+                        <div class="stage-step completed">
+                            <div class="step-num">3</div>
+                            <span>True Blur Check</span>
+                        </div>
+                        <div class="stage-connector active"></div>
+                        <div class="stage-step completed">
+                            <div class="step-num">4</div>
+                            <span>OCR &amp; Parse</span>
+                        </div>
+                        <div class="stage-connector active"></div>
+                        <div class="stage-step completed">
+                            <div class="step-num">5</div>
+                            <span>Trust Score</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Batch Queue Grid Cards -->
+                <div class="batch-section">
+                    <div class="section-header">
+                        <h3 class="serif-heading">Document Records in Queue</h3>
+                        <span style="font-size: 0.82rem; color: var(--text-ink-dim)">Click any record to inspect visual
+                            ROI or review extracted fields</span>
+                    </div>
+                    <div class="batch-grid" id="batch-grid-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Step 5 Navigation Action Bar -->
+                    <div class="batch-actions-footer" style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; background: var(--bg-paper); padding: 1rem 1.25rem; border: 1px solid var(--line-divider); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 1rem;">
+                        <div style="font-size: 0.85rem; color: var(--text-ink-muted);">
+                            <span>All queued documents processed. Click any card or proceed to inspection.</span>
+                        </div>
+                        <button class="btn btn-primary" id="btn-step5-goto-results">
+                            <span>Inspect Verification Results &amp; ROI (Step 6) ➜</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 6: RESULTS & VISUAL ROI COMPARISON
+                 ================================================================== -->
+            <section class="page-view" id="view-page-6" data-step="6">
+                <div class="section-intro">
+                    <h2 class="serif-heading">Document Record &amp; Visual ROI Comparison</h2>
+                    <p class="section-subtitle">Visual proof: Raw full-frame capture with background noise vs. cropped
+                        &amp; enhanced document ROI.</p>
+                </div>
+
+                <div class="inspection-layout">
+                    <!-- Visual ROI Comparison Box with Viewfinders -->
+                    <div class="visual-card">
+                        <div class="visual-card-top">
+                            <h3 class="serif-heading" id="inspect-doc-title">Aadhaar Card (Watermarked &amp; Stained)
+                            </h3>
+                            <div class="visual-tabs">
+                                <button class="v-tab active" id="tab-side-by-side">Side-by-Side</button>
+                                <button class="v-tab" id="tab-enhanced-roi">Enhanced ROI Only</button>
+                                <button class="v-tab" id="tab-text-boxes">Detected Text Boxes</button>
+                            </div>
+                        </div>
+
+                        <div class="comparison-viewport" id="viewport-container">
+                            <!-- Left: Original Image -->
+                            <div class="viewport-box">
+                                <div class="viewport-label">
+                                    <span>1. Original Full Frame (Raw Input)</span>
+                                </div>
+                                <div class="viewfinder-wrapper">
+                                    <div class="viewfinder-bracket top-left clay"></div>
+                                    <div class="viewfinder-bracket top-right clay"></div>
+                                    <div class="viewfinder-bracket bottom-left clay"></div>
+                                    <div class="viewfinder-bracket bottom-right clay"></div>
+                                    <div class="canvas-holder">
+                                        <canvas id="canvas-original"></canvas>
+                                    </div>
+                                </div>
+                                <div class="roi-badge-overlay">Desk noise &amp; watermarks isolated</div>
+                            </div>
+
+                            <!-- Right: Cropped Document ROI -->
+                            <div class="viewport-box">
+                                <div class="viewport-label" style="color: var(--moss-green)">
+                                    <span>2. Rectified Document ROI (Evaluated)</span>
+                                </div>
+                                <div class="viewfinder-wrapper">
+                                    <div class="viewfinder-bracket top-left moss"></div>
+                                    <div class="viewfinder-bracket top-right moss"></div>
+                                    <div class="viewfinder-bracket bottom-left moss"></div>
+                                    <div class="viewfinder-bracket bottom-right moss"></div>
+                                    <div class="canvas-holder" style="position: relative;">
+                                        <div class="ledger-stamp stamp-accepted" id="results-doc-stamp">✓ VERIFIED &amp;
+                                            ACCEPTED</div>
+                                        <canvas id="canvas-cropped"></canvas>
+                                    </div>
+                                </div>
+                                <div class="roi-badge-overlay">Usability evaluated on text ROI</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Signal Quality Result Breakdown -->
+                    <div class="quality-card" id="quality-result-card">
+                        <div class="quality-header">
+                            <div class="doc-type-pill" id="card-doc-type">
+                                <span id="doc-type-badge">AADHAAR</span>
+                                <span style="font-size: 0.8rem; color: var(--text-ink-dim);" id="doc-recog-conf">98%
+                                    Conf</span>
+                            </div>
+                            <div class="status-badge-lg badge-accepted" id="card-status-badge">
+                                <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                                </svg>
+                                <span id="card-status-text">ACCEPTED</span>
+                            </div>
+                        </div>
+
+                        <!-- Quality Signals Grid -->
+                        <div class="quality-signals-grid">
+                            <div class="signal-box">
+                                <div class="signal-label">Document Readability</div>
+                                <div class="signal-val good" id="sig-doc-readability">GOOD</div>
+                            </div>
+                            <div class="signal-box">
+                                <div class="signal-label">Text Readability</div>
+                                <div class="signal-val good" id="sig-text-readability">HIGH</div>
+                            </div>
+                            <div class="signal-box">
+                                <div class="signal-label">Important Fields</div>
+                                <div class="signal-val good" id="sig-fields-ratio">4/4 Readable</div>
+                            </div>
+                            <div class="signal-box">
+                                <div class="signal-label">OCR Confidence</div>
+                                <div class="signal-val" id="sig-ocr-conf">96%</div>
+                            </div>
+                        </div>
+
+                        <!-- True Blur Gauge Meter -->
+                        <div class="blur-meter-section">
+                            <div class="blur-meter-header">
+                                <span>Text ROI Unreadability (True Optical Blur)</span>
+                                <strong id="lbl-blur-pct">8% Blur</strong>
+                            </div>
+                            <div class="blur-progress-track">
+                                <div class="blur-progress-fill" id="fill-blur-bar" style="width: 8%;"></div>
+                                <div class="blur-threshold-mark" style="left: 30%;" title="30% Rejection Threshold">
+                                </div>
+                            </div>
+                            <div
+                                style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-ink-dim); margin-top: 0.3rem;">
+                                <span>0% (Crisp Text)</span>
+                                <span style="color: var(--clay-red)">30% Rejection Threshold</span>
+                                <span>100% (Unreadable)</span>
+                            </div>
+                        </div>
+
+                        <!-- Trust Score Big Banner -->
+                        <div class="trust-score-block">
+                            <div class="trust-score-title">Overall Algorithmic Trust Score</div>
+                            <div class="trust-score-num" id="lbl-trust-score">98.5%</div>
+                            <div class="trust-breakdown-text" id="trust-breakdown-text">
+                                Verhoeff Checksum: PASSED | OCR Confidence: 96% | Field Completeness: 100%
+                            </div>
+                        </div>
+
+                        <!-- Extracted Fields & Certification Summary in Step 6 -->
+                        <div class="card-panel" style="margin-top: 0.85rem; padding: 0.85rem 1rem;">
+                            <div style="font-size: 0.74rem; font-weight: 700; color: var(--navy-ink); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.45rem; display: flex; justify-content: space-between;">
+                                <span>Extracted Data &amp; Standards:</span>
+                                <span style="font-size: 0.7rem; color: var(--text-ink-muted);">AI Extracted</span>
+                            </div>
+                            <div id="step6-extracted-summary" style="font-size: 0.78rem; color: var(--text-ink-secondary); line-height: 1.45; background: var(--bg-paper-warm); padding: 0.5rem 0.65rem; border-radius: var(--radius-xs); border: 1px solid var(--line-divider); margin-bottom: 0.5rem;">
+                                <!-- Extracted key-values dynamically populated -->
+                            </div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; font-size: 0.7rem;" id="step6-cert-badges">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Verification Decision Actions: Accept, Human Review, Reject -->
+                        <div class="card-panel" style="margin-top: 0.85rem; padding: 0.85rem 1rem;">
+                            <div style="font-size: 0.74rem; font-weight: 700; color: var(--navy-ink); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between;">
+                                <span>Verification Decision:</span>
+                                <span id="step6-active-status-tag" class="preset-badge badge-accepted">CURRENT: ACCEPTED</span>
+                            </div>
+                            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-sm btn-primary" id="btn-step6-accept" style="background: var(--moss-green); border-color: var(--moss-green); color: #ffffff; flex: 1; min-width: 100px;">
+                                    <span>✓ Accept</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-secondary" id="btn-step6-review" style="color: var(--amber-gold); border-color: var(--amber-gold); flex: 1; min-width: 130px;">
+                                    <span>⚠️ Human Review</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-secondary" id="btn-step6-reject" style="color: var(--clay-red); border-color: var(--clay-red); flex: 1; min-width: 100px;">
+                                    <span>✕ Reject</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="action-row" style="margin-top: 0.5rem;">
+                            <button class="btn btn-primary btn-block" id="btn-goto-review">
+                                <span>Open Review &amp; Audit Studio ➜</spa            <!-- ==================================================================
+                 PAGE 7: DOCRESCUE WORKSPACE STUDIO (3-COLUMN LAYOUT)
+                 ================================================================== -->
+            <section class="page-view" id="view-page-7" data-step="7">
+                <div class="docrescue-workspace-container">
+                    
+                    <!-- 1. Left Column: Add Documents & Document Queue -->
+                    <aside class="docrescue-left-sidebar">
+                        <!-- Add documents Card -->
+                        <div class="docrescue-sidebar-card">
+                            <div class="docrescue-card-title">
+                                <span>Add documents</span>
+                            </div>
+                            <div class="docrescue-dropzone" id="docrescue-dropzone">
+                                <input type="file" id="docrescue-file-input" multiple accept="image/*,.pdf" style="display: none;">
+                                <div class="docrescue-cloud-icon-holder">
+                                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                                    </svg>
+                                </div>
+                                <div class="docrescue-drop-title">Drop document images here</div>
+                                <div class="docrescue-drop-subtitle">Batch upload supported · PNG, JPG, WEBP</div>
+                            </div>
+                            <button type="button" class="btn-docrescue-camera" id="btn-docrescue-camera">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+                                </svg>
+                                <span>Scan with camera</span>
+                            </button>
+                        </div>
+
+                        <!-- Documents List Card -->
+                        <div class="docrescue-sidebar-card">
+                            <div class="docrescue-card-title">
+                                <span>Documents</span>
+                                <span class="docrescue-count-badge" id="docrescue-doc-count">8</span>
+                            </div>
+                            <div class="docrescue-doc-list" id="docrescue-doc-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- 2. Center Column: Image Canvas & Original/Enhanced Tabs -->
+                    <main class="docrescue-center-panel">
+                        <div class="docrescue-img-toggle-row">
+                            <button type="button" class="docrescue-toggle-btn" id="btn-view-original">Original</button>
+                            <button type="button" class="docrescue-toggle-btn active" id="btn-view-enhanced">Enhanced</button>
+                        </div>
+
+                        <div class="docrescue-image-viewport" id="docrescue-viewport">
+                            <span class="docrescue-processed-tag" id="docrescue-processed-tag">PROCESSED</span>
+                            <canvas id="canvas-review-ref" class="docrescue-canvas-display"></canvas>
+                        </div>
+
+                        <!-- Official Certification Standards Matrix Card -->
+                        <div class="card-panel" style="margin-top: 1.25rem; border-left: 4px solid var(--navy-ink);">
+                            <div class="panel-header" style="margin-bottom: 0.65rem;">
+                                <div>
+                                    <h3 class="serif-heading" style="font-size: 0.92rem; margin-bottom: 0.1rem;">📜 Official Certification Standards</h3>
+                                    <p style="font-size: 0.72rem; color: var(--text-ink-muted);">UIDAI Verhoeff, PAN classifier, payroll arithmetic, and 90-day KYC freshness</p>
+                                </div>
+                                <span class="preset-badge badge-accepted" id="cert-standards-badge">✓ ACTIVE</span>
+                            </div>
+                            <div class="cert-standards-grid" id="cert-standards-container">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </main>
+
+                    <!-- 3. Right Column: Form & Extracted Fields Table -->
+                    <aside class="docrescue-right-panel">
+                        <input type="text" class="docrescue-doc-type-title-input" id="docrescue-doc-type-title" value="PAN Card" placeholder="Document Type (e.g. PAN Card, Aadhaar Card)">
+
+                        <div class="docrescue-ai-summary" id="docrescue-ai-summary">
+                            Indian PAN card belonging to D MANIKANDAN with PAN number BNZPM2501F.
+                        </div>
+
+                        <div class="docrescue-chips-row">
+                            <span class="docrescue-conf-chip" id="docrescue-conf-chip">✨ 98% conf</span>
+                            <span class="docrescue-status-chip pass" id="docrescue-status-chip">✓ All clear</span>
+                        </div>
+
+                        <!-- Extracted Fields Table -->
+                        <table class="docrescue-field-table" id="docrescue-fields-table">
+                            <thead>
+                                <tr>
+                                    <th>FIELD</th>
+                                    <th>VALUE</th>
+                                    <th>CONFIDENCE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="docrescue-fields-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+
+                        <button type="button" class="btn-docrescue-add-field" id="btn-docrescue-add-field">
+                            <span>+ Add field</span>
+                        </button>
+
+                        <!-- Permanent Audit Trail Accordion/Preview -->
+                        <div class="audit-trail-ledger" style="margin-top: 1rem;">
+                            <div class="audit-header">🔒 Identity Unmasking &amp; Review Audit Ledger</div>
+                            <div class="audit-log-list" id="review-audit-log-list" style="max-height: 100px;">
+                                <div class="audit-log-entry">[2026-08-30 15:30:00] Review session initialized.</div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="docrescue-bottom-actions" style="gap: 0.5rem; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-human-review-doc" style="color: var(--amber-gold); border-color: var(--amber-gold);">
+                                <span>⚠️ Human Review</span>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-reject-doc" style="color: var(--clay-red); border-color: var(--clay-red);">
+                                <span>✕ Reject</span>
+                            </button>
+                            <button type="button" class="btn-docrescue-save" id="btn-save-corrections">
+                                <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/>
+                                </svg>
+                                <span>Save &amp; mark reviewed</span>
+                            </button>
+                        </div>
+                    </aside>
+
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 8: ADMIN QUEUE & MASTER REGISTER (1,000 Documents)
+                 ================================================================== -->
+            <section class="page-view" id="view-page-8" data-step="8">
+                <div class="section-intro">
+                    <h2 class="serif-heading">Admin Queue &amp; Master Document Register</h2>
+                    <p class="section-subtitle">Search, filter, and inspect verified applicant records across the
+                        complete 1,000-document batch ledger.</p>
+                </div>
+
+                <!-- Search & Filters Toolbar -->
+                <div class="table-toolbar">
+                    <div class="search-box">
+                        <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                        </svg>
+                        <input type="text" id="admin-search-input"
+                            placeholder="Search applicant, document type, PAN, or Aadhaar...">
+                    </div>
+
+                    <div class="filter-group">
+                        <select id="admin-filter-status" class="form-select">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ACCEPTED">Approved (Moss)</option>
+                            <option value="HUMAN REVIEW">Review (Amber)</option>
+                            <option value="REJECTED">Rejected (Clay)</option>
+                        </select>
+
+                        <select id="admin-filter-type" class="form-select">
+                            <option value="ALL">All Document Types</option>
+                            <option value="AADHAAR">Aadhaar Card</option>
+                            <option value="PAN">PAN Card</option>
+                            <option value="SALARY_SLIP">Salary Slip</option>
+                            <option value="BANK_STATEMENT">Bank Statement</option>
+                            <option value="ITR">ITR</option>
+                            <option value="ADDRESS_PROOF">Address Proof</option>
+                        </select>
+
+                        <button class="btn btn-primary" id="btn-admin-export-direct">
+                            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                            </svg>
+                            <span>Export Ledger (.xlsx)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Master Documents Table -->
+                <div class="table-container">
+                    <table class="data-table" id="admin-master-table">
+                        <thead>
+                            <tr>
+                                <th>Applicant Name</th>
+                                <th>Document Name</th>
+                                <th>Recognized Type</th>
+                                <th>Key Extracted Identifier</th>
+                                <th>True Blur %</th>
+                                <th>Trust Score</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Bar for 1,000 Documents -->
+                <div class="table-pagination-bar" id="admin-pagination-bar">
+                    <div class="pagination-info" id="admin-pagination-info">
+                        Showing 1-25 of 7 documents
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="btn btn-sm btn-secondary" id="btn-page-first">« First</button>
+                        <button class="btn btn-sm btn-secondary" id="btn-page-prev">‹ Prev</button>
+                        <span class="pagination-current-page" id="admin-page-number">Page 1 of 1</span>
+                        <button class="btn btn-sm btn-secondary" id="btn-page-next">Next ›</button>
+                        <button class="btn btn-sm btn-secondary" id="btn-page-last">Last »</button>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ==================================================================
+                 PAGE 9: PERMANENT VAULT & EXPORT STUDIO (APPEND-ONLY ARCHIVE)
+                 ================================================================== -->
+            <section class="page-view" id="view-page-9" data-step="9">
+                <!-- Certification Line -->
+                <div class="vault-certification-banner">
+                    <div class="vault-cert-left">
+                        <span class="cert-stamp-badge">CERTIFIED DIGITAL FILING ARCHIVE</span>
+                        <h3 class="serif-heading">Append-Only Financial Document Vault</h3>
+                        <p>All records below have completed verification and are permanently stamped with immutable
+                            timestamps and algorithmic checksum audits.</p>
+                    </div>
+                    <div class="cert-seal-icon" style="font-size: 2.2rem;">🏛️</div>
+                </div>
+
+                <div class="export-studio-grid">
+                    <!-- Export Settings Panel -->
+                    <div class="card-panel">
+                        <div class="panel-header">
+                            <h3 class="serif-heading">Export Ledger Configuration</h3>
+                            <span class="preset-badge badge-accepted">Certified Ready</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Export File Format</label>
+                            <div class="radio-toggle-group">
+                                <label class="radio-card active" id="lbl-format-xlsx">
+                                    <input type="radio" name="export-format" value="xlsx" checked>
+                                    <div>
+                                        <strong>📊 Microsoft Excel Ledger (.xlsx)</strong>
+                                        <p>Multi-sheet workbook with formatting &amp; summary KPIs</p>
+                                    </div>
+                                </label>
+                                <label class="radio-card" id="lbl-format-csv">
+                                    <input type="radio" name="export-format" value="csv">
+                                    <div>
+                                        <strong>📄 Comma Separated (.csv)</strong>
+                                        <p>Raw delimited structured table for API integrations</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Included Fields Checklist</label>
+                            <div class="checkbox-grid">
+                                <label class="chk-item"><input type="checkbox" checked disabled> Applicant Name</label>
+                                <label class="chk-item"><input type="checkbox" checked disabled> Document Name &amp;
+                                    Type</label>
+                                <label class="chk-item"><input type="checkbox" checked> Aadhaar / PAN Number</label>
+                                <label class="chk-item"><input type="checkbox" checked> Date of Birth / Bill
+                                    Date</label>
+                                <label class="chk-item"><input type="checkbox" checked> Gross / Net Salary</label>
+                                <label class="chk-item"><input type="checkbox" checked> Bank Balance Math</label>
+                                <label class="chk-item"><input type="checkbox" checked> Trust Score (%)</label>
+                                <label class="chk-item"><input type="checkbox" checked> Verification Status</label>
+                            </div>
+                        </div>
+
+                        <div class="btn-group" style="margin-top: 1.5rem;">
+                            <button class="btn btn-primary btn-lg" id="btn-export-download-action">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                                </svg>
+                                <span>Download Certified Ledger</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Export Preview Table -->
+                    <div class="card-panel">
+                        <div class="panel-header">
+                            <h3 class="serif-heading">Archived Vault Preview</h3>
+                            <span id="export-row-count-badge" style="font-size: 0.75rem; color: var(--text-ink-dim)">7
+                                Records</span>
+                        </div>
+                        <div class="table-preview-holder">
+                            <table class="data-table" id="export-preview-table">
+                                <thead>
+                                    <tr>
+                                        <th>Applicant</th>
+                                        <th>Doc Type</th>
+                                        <th>Identifier</th>
+                                        <th>Trust %</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="export-preview-tbody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+
+        <!-- ======================================================================
+             VERTICAL NUMBERED STEP-INDEX SIDEBAR TRACKER (RIGHT SIDE)
+             ====================================================================== -->
+        <aside class="step-tracker-sidebar" aria-label="Workflow Step Navigation">
+            <div class="tracker-header">
+                <div class="tracker-title">WORKFLOW TRACKER</div>
+                <div class="tracker-progress-text" id="tracker-current-step-label">Step 1 of 9</div>
+            </div>
+
+            <!-- Numbered Steps List -->
+            <nav class="vertical-step-nav" id="vertical-step-nav">
+                <!-- Step 1: Overview -->
+                <button class="step-nav-item active" data-step="1" id="step-btn-1">
+                    <div class="step-circle">1</div>
+                    <div class="step-text">
+                        <span class="step-label">OVERVIEW</span>
+                        <span class="step-desc">Platform &amp; Showcase</span>
+                    </div>
+                </button>
+
+                <!-- Step 2: Authentication -->
+                <button class="step-nav-item" data-step="2" id="step-btn-2">
+                    <div class="step-circle">2</div>
+                    <div class="step-text">
+                        <span class="step-label">AUTHENTICATION</span>
+                        <span class="step-desc">Minimalist Entrance</span>
+                    </div>
+                </button>
+
+                <!-- Step 3: Dashboard -->
+                <button class="step-nav-item locked" data-step="3" id="step-btn-3" disabled aria-disabled="true">
+                    <div class="step-circle">3</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>DASHBOARD</span>
+                        <span class="step-desc">Summary &amp; Metrics</span>
+                    </div>
+                </button>
+
+                <!-- Step 4: Doc Scanner -->
+                <button class="step-nav-item locked" data-step="4" id="step-btn-4" disabled aria-disabled="true">
+                    <div class="step-circle">4</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>UPLOAD &amp; SCAN</span>
+                        <span class="step-desc">Viewfinder Intake (1-1000)</span>
+                    </div>
+                </button>
+
+                <!-- Step 5: Processing -->
+                <button class="step-nav-item locked" data-step="5" id="step-btn-5" disabled aria-disabled="true">
+                    <div class="step-circle">5</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>PROCESSING</span>
+                        <span class="step-desc">Parallel OCR Queue</span>
+                    </div>
+                </button>
+
+                <!-- Step 6: Results & ROI -->
+                <button class="step-nav-item locked" data-step="6" id="step-btn-6" disabled aria-disabled="true">
+                    <div class="step-circle">6</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>DOCUMENT RECORD</span>
+                        <span class="step-desc">ROI Quality &amp; Blur</span>
+                    </div>
+                </button>
+
+                <!-- Step 7: Review & Verify -->
+                <button class="step-nav-item locked" data-step="7" id="step-btn-7" disabled aria-disabled="true">
+                    <div class="step-circle">7</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>HIGH-STAKES REVIEW</span>
+                        <span class="step-desc">Audit Trail &amp; Verify</span>
+                    </div>
+                </button>
+
+                <!-- Step 8: Admin Queue -->
+                <button class="step-nav-item locked" data-step="8" id="step-btn-8" disabled aria-disabled="true">
+                    <div class="step-circle">8</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>ADMIN QUEUE</span>
+                        <span class="step-desc">Master Ledger Table</span>
+                    </div>
+                </button>
+
+                <!-- Step 9: Vault & Export -->
+                <button class="step-nav-item locked" data-step="9" id="step-btn-9" disabled aria-disabled="true">
+                    <div class="step-circle">9</div>
+                    <div class="step-text">
+                        <span class="step-label"><span class="step-lock">🔒 </span>PERMANENT VAULT</span>
+                        <span class="step-desc">Append-Only Archive</span>
+                    </div>
+                </button>
+            </nav>
+
+            <!-- Quick Navigation Footer Controls -->
+            <div class="tracker-footer">
+                <button class="btn btn-sm btn-secondary" id="tracker-btn-prev">← Prev</button>
+                <button class="btn btn-sm btn-primary" id="tracker-btn-next">Next →</button>
+            </div>
+        </aside>
+
+    </div>
+
+
+    <!-- ==========================================================================
+         Adobe Scan-Style Document Scanner Studio Modal
+         ========================================================================== -->
+    <div class="modal-backdrop" id="camera-modal">
+        <div class="camera-dialog adobe-scan-dialog">
+
+            <!-- 1. Live Viewfinder Screen -->
+            <div id="adobe-scan-live-view">
+                <div class="camera-header">
+                    <div class="camera-title-row">
+                        <span class="pulse-dot"></span>
+                        <h3 class="serif-heading">Adobe Scan Studio — Document Viewfinder</h3>
+                    </div>
+                    <div class="adobe-doc-selector-strip" id="adobe-scan-type-pills">
+                        <button class="doc-badge-pill active" data-type="AADHAAR">🆔 Aadhaar</button>
+                        <button class="doc-badge-pill" data-type="PAN">💳 PAN</button>
+                        <button class="doc-badge-pill" data-type="SALARY_SLIP">💼 Salary Slip</button>
+                        <button class="doc-badge-pill" data-type="BANK_STATEMENT">🏦 Bank</button>
+                        <button class="doc-badge-pill" data-type="ADDRESS_PROOF">⚡ Utility</button>
+                    </div>
+                    <button class="btn-close-modal" id="btn-close-camera">✕</button>
+                </div>
+
+                <div class="camera-body">
+                    <div class="camera-viewport" id="adobe-camera-viewport">
+                        <video id="camera-video" autoplay playsinline muted></video>
+                        <div class="camera-flash" id="camera-flash-overlay"></div>
+
+                        <!-- Adobe Scan Dynamic 4-Point Boundary Ring & Guides -->
+                        <div class="adobe-scan-overlay" id="adobe-scan-overlay">
+                            <div class="adobe-boundary-box" id="adobe-boundary-box">
+                                <div class="adobe-corner-handle top-left"></div>
+                                <div class="adobe-corner-handle top-right"></div>
+                                <div class="adobe-corner-handle bottom-right"></div>
+                                <div class="adobe-corner-handle bottom-left"></div>
+                                <div class="scan-laser-line"></div>
+                            </div>
+                            <div class="adobe-scan-radar-text" id="adobe-radar-status">🔍 Looking for document edges...
+                                Hold steady</div>
+                        </div>
+                    </div>
+                    <canvas id="camera-capture-canvas" style="display: none;"></canvas>
+                </div>
+
+                <div class="camera-footer">
+                    <div class="camera-hint">Auto-edge snapping active. Align document within boundary.</div>
+                    <div class="adobe-shutter-bar">
+                        <button type="button" class="btn btn-secondary" id="btn-camera-cancel">Cancel</button>
+                        <button type="button" class="adobe-shutter-btn" id="btn-capture-frame"
+                            title="Capture Document Frame">
+                            <div class="shutter-inner-circle"></div>
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-auto-capture-toggle">
+                            <span>Auto-Snap ⚡</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Post-Capture 4-Point Crop & Adobe Filter Studio -->
+            <div id="adobe-scan-crop-view" style="display: none;">
+                <div class="camera-header">
+                    <div class="camera-title-row">
+                        <span class="pulse-dot"></span>
+                        <h3 class="serif-heading">Adjust Boundary &amp; Adobe Magic Filters</h3>
+                    </div>
+                    <div class="preset-badge badge-accepted">Captured Frame Rectification</div>
+                </div>
+
+                <div class="camera-body">
+                    <div class="adobe-crop-canvas-holder">
+                        <canvas id="adobe-crop-canvas" width="640" height="420"></canvas>
+                    </div>
+
+                    <!-- Adobe Magic Filters -->
+                    <div class="adobe-filters-strip">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-ink-muted);">MAGIC
+                            FILTERS:</span>
+                        <button class="btn btn-sm btn-secondary active filter-btn" data-filter="auto">🎨 Auto
+                            Color</button>
+                        <button class="btn btn-sm btn-secondary filter-btn" data-filter="magic">✨ Magic Clean</button>
+                        <button class="btn btn-sm btn-secondary filter-btn" data-filter="grayscale">⬛ Grayscale</button>
+                        <button class="btn btn-sm btn-secondary filter-btn" data-filter="original">🖼️ Original</button>
+                    </div>
+                </div>
+
+                <div class="camera-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-adobe-retake">
+                        <span>➕ Retake / Scan Another</span>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-adobe-save-process">
+                        <span>✓ Keep &amp; Verify Document ➜</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==========================================================================
+         Document QA Assistant Widget
+         ========================================================================== -->
+    <aside class="chatbot-widget" aria-label="AI Document Assistant">
+        <button class="chat-toggle-btn" id="chat-toggle" title="Ask questions about uploaded documents">
+            <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                    d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+            </svg>
+        </button>
+
+        <div class="chat-window" id="chat-window">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <span>Document QA Ledger Assistant</span>
+                </div>
+                <button class="btn btn-secondary" id="btn-close-chat"
+                    style="padding: 0.15rem 0.4rem; font-size: 0.72rem;">✕</button>
+            </div>
+
+            <div class="chat-chips-row">
+                <button class="chip-btn" data-query="Why was the salary slip flagged?">Why was salary slip
+                    flagged?</button>
+                <button class="chip-btn" data-query="Does ITR PAN match uploaded PAN card?">Does ITR PAN match
+                    PAN?</button>
+                <button class="chip-btn" data-query="Explain the Verhoeff checksum algorithm">Verhoeff
+                    algorithm</button>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-msg bot">
+                    Hello. I am your Document Verification Assistant. Inquire about ledger validation rules, salary
+                    mathematics, or unmasking audit logs.
+                </div>
+            </div>
+
+            <div class="chat-input-row">
+                <input type="text" class="chat-input" id="chat-input-field"
+                    placeholder="e.g. Verify salary calculation...">
+                <button class="btn btn-primary btn-sm" id="btn-send-chat">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Scripts -->
+    <script src="js/verhoeff.js"></script>
+    <script src="js/roiEngine.js"></script>
+    <script src="js/blurReadabilityEngine.js"></script>
+    <script src="js/ocrEngine.js"></script>
+    <script src="js/validationEngine.js"></script>
+    <script src="js/benchmarkData.js"></script>
+    <script src="js/chatAssistant.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

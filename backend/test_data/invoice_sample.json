@@ -1,0 +1,17 @@
+{
+  "vendor": "Acme Solutions Global LLC",
+  "invoice_number": "INV-2026-8941",
+  "date": "15/08/2026",
+  "due_date": "15/09/2026",
+  "subtotal": 2000.0,
+  "tax": 170.0,
+  "discount": 0.0,
+  "total": 2170.0,
+  "currency": "$",
+  "line_items": [
+    { "description": "Enterprise Cloud Server Provisioning", "qty": 1.0, "unit_price": 1200.0, "amount": 1200.0 },
+    { "description": "API Verification Gateway Subscription", "qty": 1.0, "unit_price": 500.0, "amount": 500.0 },
+    { "description": "SSL & End-to-End Encryption License", "qty": 1.0, "unit_price": 300.0, "amount": 300.0 }
+  ],
+  "address": "100 Silicon Way, Suite 400, Tech Park, CA 94025"
+}

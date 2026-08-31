@@ -1,0 +1,11 @@
+{
+  "assessee_name": "Individual Assessee",
+  "pan": "AQCPS90XXX",
+  "form": "SAHAJ ITR-1",
+  "assessment_year": "2011-12",
+  "gross_total_income": 700610.0,
+  "total_deductions": 100000.0,
+  "taxable_income": 600610.0,
+  "tax_payable": 51625.0,
+  "address": "29-TAMILNADU, PIN 600000"
+}
